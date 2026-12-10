@@ -1,0 +1,16 @@
+{
+  "plugin_id": "kira-ai-plugin-template",
+  "display_name": "KiraAI Plugin Template",
+  "version": "0.1.0",
+  "core_version": ">=3.0.0",
+  "author": "Your Name",
+  "description": "A minimal KiraAI plugin template.",
+  "repo": "https://github.com/KiraAI-Dev/kira-ai-plugin-template",
+  "tags": ["template"],
+  "locales": {
+    "zh": {
+      "display_name": "KiraAI 插件模板",
+      "description": "最小 KiraAI 插件模板。"
+    }
+  }
+}

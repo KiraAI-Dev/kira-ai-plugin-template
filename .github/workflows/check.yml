@@ -1,0 +1,37 @@
+name: Checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Validate plugin metadata
+        env:
+          EXPECTED_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          manifest = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
+          if not isinstance(manifest, dict):
+              sys.exit("manifest.json must contain a JSON object")
+          expected = os.environ["EXPECTED_REPO_URL"]
+          actual = manifest.get("repo")
+          if actual != expected:
+              sys.exit(
+                  f"manifest.json repo must be {expected!r}; got {actual!r}. "
+                  "Set repo to the current repository URL."
+              )
+          print(f"Plugin metadata validated: {expected}")
+          PY
