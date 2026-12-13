@@ -2,7 +2,7 @@ from core.plugin import BasePlugin, logger
 
 
 class TemplatePlugin(BasePlugin):
-    """A minimal KiraAI plugin with a tool and an XML tag."""
+    """A minimal KiraAI plugin."""
 
     async def initialize(self) -> None:
         logger.info("KiraAI plugin template initialized")
