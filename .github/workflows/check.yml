@@ -16,6 +16,7 @@ jobs:
       - name: Validate plugin metadata
         env:
           EXPECTED_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          TEMPLATE_REPOSITORY: KiraAI-Dev/kira-ai-plugin-template
         run: |
           python - <<'PY'
           import json
@@ -23,9 +24,49 @@ jobs:
           import sys
           from pathlib import Path
 
-          manifest = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
+          manifest_path = Path("manifest.json")
+          try:
+              manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          except Exception as exc:
+              sys.exit(f"manifest.json is not valid JSON: {exc}")
+
           if not isinstance(manifest, dict):
               sys.exit("manifest.json must contain a JSON object")
+
+          required_fields = (
+              "plugin_id",
+              "version",
+              "author",
+          )
+          missing = [
+              field
+              for field in required_fields
+              if not isinstance(manifest.get(field), str)
+              or not manifest[field].strip()
+          ]
+          if missing:
+              sys.exit(
+                  "manifest.json is missing required non-empty string field(s): "
+                  + ", ".join(missing)
+              )
+
+          optional_string_fields = ("display_name", "core_version")
+          invalid_optional = [
+              field
+              for field in optional_string_fields
+              if field in manifest
+              and manifest[field] is not None
+              and (
+                  not isinstance(manifest[field], str)
+                  or not manifest[field].strip()
+              )
+          ]
+          if invalid_optional:
+              sys.exit(
+                  "manifest.json optional field(s) must be non-empty strings when set: "
+                  + ", ".join(invalid_optional)
+              )
+
           expected = os.environ["EXPECTED_REPO_URL"]
           actual = manifest.get("repo")
           if actual != expected:
@@ -33,5 +74,31 @@ jobs:
                   f"manifest.json repo must be {expected!r}; got {actual!r}. "
                   "Set repo to the current repository URL."
               )
+
+          current_repo = os.environ.get("GITHUB_REPOSITORY", "")
+          if current_repo != os.environ["TEMPLATE_REPOSITORY"]:
+              placeholders = {
+                  "plugin_id": "kira-ai-plugin-template",
+                  "display_name": "KiraAI Plugin Template",
+                  "author": "Your Name",
+                  "description": "A minimal KiraAI plugin template.",
+              }
+              for field, placeholder in placeholders.items():
+                  if manifest.get(field) == placeholder:
+                      print(
+                          f"::warning file=manifest.json::{field} is still set to "
+                          f"template placeholder {placeholder!r}; update it before releasing."
+                      )
+
+          schema_path = Path("schema.json")
+          if schema_path.exists():
+              try:
+                  schema = json.loads(schema_path.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  sys.exit(f"schema.json is not valid JSON: {exc}")
+              if not isinstance(schema, dict):
+                  sys.exit("schema.json must contain a JSON object")
+              print("Schema validated: schema.json")
+
           print(f"Plugin metadata validated: {expected}")
           PY
